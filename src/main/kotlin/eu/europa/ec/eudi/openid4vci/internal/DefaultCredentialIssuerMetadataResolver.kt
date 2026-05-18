@@ -52,7 +52,9 @@ internal class DefaultCredentialIssuerMetadataResolver(
             is IssuerMetadataPolicy.RequireSigned -> wellKnownUrl.requestSigned(policy.issuerTrust, issuer)
             is IssuerMetadataPolicy.PreferSigned -> wellKnownUrl.requestPreferringSigned(policy.issuerTrust, issuer)
         }
-        CredentialIssuerMetadataJsonParser.parseMetaData(json, issuer)
+        runCatching { CredentialIssuerMetadataJsonParser.parseMetaData(json, issuer) }
+            .onFailure { println("DEBUG_ISSUER_METADATA_ERROR ${it::class.simpleName}: ${it.message}") }
+            .getOrThrow()
     }
 
     private suspend fun Url.requestUnsigned(): String {

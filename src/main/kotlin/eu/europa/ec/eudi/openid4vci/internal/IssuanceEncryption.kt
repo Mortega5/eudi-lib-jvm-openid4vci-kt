@@ -47,7 +47,18 @@ internal fun issuanceEncryptionSpecs(
         responseEncryptionSpecFactory,
     ).getOrThrow()
 
-    ExchangeEncryptionSpecification(requestEncryptionSpec = requestEncryptionSpec, responseEncryptionSpec = responseEncryptionSpec)
+    // When response encryption is optional but request encryption is unavailable,
+    // skip response encryption to avoid MissingRequiredRequestEncryptionSpecification.
+    // Issuers that advertise SupportedNotRequired but lack request encryption keys
+    // (e.g. Keycloak) would otherwise cause a hard failure.
+    val effectiveResponseEncryptionSpec =
+        if (responseEncryptionSpec != null &&
+            requestEncryptionSpec == null &&
+            issuerMetadata.credentialResponseEncryption is CredentialResponseEncryption.SupportedNotRequired
+        ) null
+        else responseEncryptionSpec
+
+    ExchangeEncryptionSpecification(requestEncryptionSpec = requestEncryptionSpec, responseEncryptionSpec = effectiveResponseEncryptionSpec)
 }
 
 /**
